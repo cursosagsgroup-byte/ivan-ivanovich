@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, BookOpen, Users, Settings, LogOut, GraduationCap, UserCircle, Ticket, CreditCard, Smartphone, ShoppingBag } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Users, Settings, LogOut, GraduationCap, UserCircle, Ticket, CreditCard, Smartphone, ShoppingBag, Users2 } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
 
 const adminNavigation = [
@@ -13,6 +13,7 @@ const adminNavigation = [
   { name: 'Blog', href: '/admin/blog', icon: BookOpen }, // Using BookOpen for now, or maybe FileText if available
   { name: 'Base de Datos', href: '/admin/database', icon: Users },
   { name: 'Pedidos', href: '/admin/orders', icon: ShoppingBag },
+  { name: 'Leads', href: '/admin/leads', icon: Users2 },
   { name: 'Pagos', href: '/admin/payments', icon: CreditCard },
   { name: 'Marketing', href: '/admin/marketing', icon: Users },
   { name: 'Bot WhatsApp', href: '/admin/whatsapp_bot', icon: Smartphone },

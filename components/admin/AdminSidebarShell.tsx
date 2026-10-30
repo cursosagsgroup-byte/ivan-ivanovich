@@ -13,7 +13,7 @@ export default function AdminSidebarShell({
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     return (
-        <div className="flex h-screen overflow-hidden bg-slate-50">
+        <div data-admin-shell className="flex h-screen overflow-hidden bg-white text-slate-900">
             {/* Desktop Sidebar */}
             <Sidebar />
 
