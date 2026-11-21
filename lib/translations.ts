@@ -461,9 +461,9 @@ export const translations = {
                 'Contravigilancia',
                 'Cierre'
             ],
-            priceLabel: 'PAGO ÚNICO, ACCESO DE POR VIDA',
-            currentPrice: 'MXN $ 2,500.00',
-            originalPrice: 'MXN $ 3,000.00',
+            priceLabel: 'IVA INCLUIDO · PAGO ÚNICO, ACCESO DE POR VIDA',
+            currentPrice: 'MXN $ 1,900.00',
+            originalPrice: 'MXN $ 2,900.00',
             buyButton: 'Comprar'
         },
         teamLeader: {
@@ -482,9 +482,9 @@ export const translations = {
                 'Acceso a Futuras Actualizaciones',
                 'Certificado de Finalización'
             ],
-            priceLabel: 'PAGO ÚNICO, ACCESO DE POR VIDA',
-            currentPrice: 'MXN $ 1,900.00',
-            originalPrice: 'MXN $ 2,300.00',
+            priceLabel: 'IVA INCLUIDO · PAGO ÚNICO, ACCESO DE POR VIDA',
+            currentPrice: 'MXN $ 1,600.00',
+            originalPrice: 'MXN $ 2,204.00',
             buyButton: 'Comprar',
             duration: '10+ Horas',
             access: 'De por vida',

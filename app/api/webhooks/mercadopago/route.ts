@@ -1,3 +1,4 @@
+import { enrollOrderCourses } from '@/lib/order-enrollments';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { MercadoPagoConfig, Payment } from 'mercadopago';
@@ -53,6 +54,8 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ received: true });
             }
 
+            await enrollOrderCourses(order);
+
             // If already processed, ignore
             if (order.status === 'completed') {
                 return NextResponse.json({ received: true });
@@ -97,29 +100,6 @@ export async function POST(req: NextRequest) {
                         usedCount: { increment: 1 }
                     }
                 });
-            }
-
-            // Enroll user in their courses
-            for (const item of order.items) {
-                const existingEnrollment = await prisma.enrollment.findUnique({
-                    where: {
-                        userId_courseId: {
-                            userId: order.userId,
-                            courseId: item.courseId,
-                        },
-                    },
-                });
-
-                if (!existingEnrollment) {
-                    await prisma.enrollment.create({
-                        data: {
-                            userId: order.userId,
-                            courseId: item.courseId,
-                            progress: 0,
-                        },
-                    });
-                    console.log(`✅ Enrolled user ${order.userId} in course ${item.courseId}`);
-                }
             }
 
             // Bundle del Seminario: acceso a cursos bono + correo con WhatsApp.

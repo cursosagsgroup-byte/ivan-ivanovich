@@ -26,6 +26,21 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+// Los carritos guardados y las landings antiguas pueden conservar precios o imágenes
+// anteriores. Actualizamos desde el catálogo antes de mostrar o añadir el producto.
+async function refreshCartItem<T extends Omit<CartItem, 'id'>>(item: T): Promise<T> {
+    try {
+        const response = await fetch(`/api/courses/public/${encodeURIComponent(item.courseId)}`);
+        if (response.ok) {
+            const course = await response.json();
+            return { ...item, title: course.title, price: course.price, image: course.image || '' };
+        }
+    } catch (error) {
+        console.error('Failed to refresh cart item:', error);
+    }
+    return item;
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
     const { data: session, status } = useSession();
     const [items, setItems] = useState<CartItem[]>([]);
@@ -45,7 +60,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     // Load from localStorage for guests
                     const savedCart = localStorage.getItem('cart');
                     if (savedCart) {
-                        setItems(JSON.parse(savedCart));
+                        const savedItems: CartItem[] = JSON.parse(savedCart);
+                        setItems(await Promise.all(savedItems.map(refreshCartItem)));
                     }
                 }
             } finally {
@@ -108,9 +124,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 console.log('[Cart] Adding to local state...');
                 const newItem: CartItem = {
                     id: Date.now().toString(),
-                    ...course,
+                    ...await refreshCartItem(course),
                 };
                 setItems(prev => {
+                    if (prev.some(item => item.courseId === course.courseId)) return prev;
                     const updated = [...prev, newItem];
                     console.log('[Cart] Updated items:', updated);
                     return updated;

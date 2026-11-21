@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ['pino', 'thread-stream', 'keyv'],
   compress: true, // Enable Gzip/Brotli compression
+  async rewrites() {
+    return [{
+      source: '/promocion',
+      destination: '/landings/promo-noviembre/index.html',
+    }];
+  },
   images: {
     formats: ['image/avif', 'image/webp'], // Modern formats
     qualities: [75, 90], // 90 para la foto del hero del inicio
@@ -16,6 +22,16 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/promo-noviembre',
+        destination: '/promocion',
+        permanent: true,
+      },
+      {
+        source: '/educacion/cursos-online/paquete-team-leader-contravigilancia',
+        destination: '/promocion',
+        permanent: false,
+      },
       {
         // /admin solo nunca tuvo página propia (solo /admin/dashboard,
         // /admin/courses, etc.) — quien entra directo a /admin se topaba

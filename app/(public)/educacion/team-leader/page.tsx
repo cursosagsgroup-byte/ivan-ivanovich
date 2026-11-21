@@ -27,7 +27,7 @@ export default function TeamLeaderCoursePage() {
 
     return (
         <>
-            <StructuredData data={teamLeaderSchema} />
+            <StructuredData data={en ? teamLeaderSchema : { ...teamLeaderSchema, offers: { ...teamLeaderSchema.offers, price: 1600 } }} />
             {/* El FAQPage usa el mismo texto que ya se ve en la sección de
                 preguntas frecuentes más abajo — Google lo descarta si no
                 coincide con contenido visible. */}
@@ -259,7 +259,7 @@ export default function TeamLeaderCoursePage() {
                                             course={{
                                                 id: t('teamLeader.buyButton') === 'Buy' ? 'cmiq7oga203zikveg3jbf8p8u' : 'cmio13v7r000064w1fs838sgw',
                                                 title: t('teamLeader.buyButton') === 'Buy' ? 'Team Leader in Executive Protection' : 'Team Leader en Protección Ejecutiva',
-                                                price: 1900,
+                                                price: en ? 1900 : 1600 / 1.16,
                                                 image: '/curso-team-leader.png'
                                             }}
                                             label={t('teamLeader.buyButton')}

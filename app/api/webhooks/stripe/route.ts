@@ -1,3 +1,4 @@
+import { enrollOrderCourses } from '@/lib/order-enrollments';
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     try {
         console.log('✅ Checkout completed:', session.id);
+        if (session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') return;
 
         // Get order from metadata
         const orderId = session.metadata?.orderId;
@@ -97,6 +99,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
         // Si la orden ya estaba completada, este webhook es un reintento → evita
         // re-enviar el correo de bienvenida del Seminario.
+        await enrollOrderCourses(order);
         const alreadyCompleted = order.status === 'completed';
 
         // Update order status
@@ -108,7 +111,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         });
 
         // Increment coupon usage if applicable
-        if (order.couponId) {
+        if (!alreadyCompleted && order.couponId) {
             await prisma.coupon.update({
                 where: { id: order.couponId },
                 data: {
@@ -117,29 +120,6 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
                     }
                 }
             });
-        }
-
-        // Enroll user in courses
-        for (const item of order.items) {
-            const existingEnrollment = await prisma.enrollment.findUnique({
-                where: {
-                    userId_courseId: {
-                        userId: order.userId,
-                        courseId: item.courseId,
-                    },
-                },
-            });
-
-            if (!existingEnrollment) {
-                await prisma.enrollment.create({
-                    data: {
-                        userId: order.userId,
-                        courseId: item.courseId,
-                        progress: 0,
-                    },
-                });
-                console.log(`✅ Enrolled user ${order.userId} in course ${item.courseId}`);
-            }
         }
 
         // Bundle del Seminario: si la orden incluye el Seminario, da acceso a los
@@ -151,6 +131,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         console.log(`✅ Order ${orderId} completed and user enrolled`);
     } catch (error) {
         console.error('Error handling checkout completed:', error);
+        throw error;
     }
 }
 
@@ -217,11 +198,14 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
 
         // Si la orden ya estaba completada, este webhook es un reintento → evita
         // re-enviar el correo de bienvenida del Seminario.
+        await enrollOrderCourses(order);
         const alreadyCompleted = order.status === 'completed';
 
         // Create Payment record
-        await prisma.payment.create({
-            data: {
+        await prisma.payment.upsert({
+            where: { orderId: order.id },
+            update: { status: 'completed', transactionId: paymentIntent.id, gatewayResponse: JSON.stringify(paymentIntent) },
+            create: {
                 orderId: order.id,
                 gateway: 'stripe',
                 transactionId: paymentIntent.id,
@@ -241,7 +225,7 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
         });
 
         // Increment coupon usage if applicable
-        if (order.couponId) {
+        if (!alreadyCompleted && order.couponId) {
             await prisma.coupon.update({
                 where: { id: order.couponId },
                 data: {
@@ -250,29 +234,6 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
                     }
                 }
             });
-        }
-
-        // Enroll user in courses
-        for (const item of order.items) {
-            const existingEnrollment = await prisma.enrollment.findUnique({
-                where: {
-                    userId_courseId: {
-                        userId: order.userId,
-                        courseId: item.courseId,
-                    },
-                },
-            });
-
-            if (!existingEnrollment) {
-                await prisma.enrollment.create({
-                    data: {
-                        userId: order.userId,
-                        courseId: item.courseId,
-                        progress: 0,
-                    },
-                });
-                console.log(`✅ Enrolled user ${order.userId} in course ${item.courseId}`);
-            }
         }
 
         // Bundle del Seminario: si la orden incluye el Seminario, da acceso a los
@@ -285,6 +246,7 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
 
     } catch (error) {
         console.error('Error handling payment succeeded:', error);
+        throw error;
     }
 }
 

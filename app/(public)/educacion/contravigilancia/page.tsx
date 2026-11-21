@@ -20,7 +20,7 @@ const COURSE_SCHEMA = {
         name: 'Contravigilancia Para Protección Ejecutiva',
         description: 'Técnicas profesionales de contravigilancia para detectar vigilancia hostil antes de que se convierta en una amenaza, impartidas por Ivan Ivanovich.',
         image: 'https://ivanivanovich.com/curso-contravigilancia.jpg',
-        price: 2500,
+        price: 1900,
         currency: 'MXN',
     }),
     en: courseSchema({
@@ -252,7 +252,7 @@ export default function ContravigilanciaPage() {
                                         course={{
                                             id: CURSO[idioma].id,
                                             title: CURSO[idioma].title,
-                                            price: 2500,
+                                            price: language === 'en' ? 2500 : 1900 / 1.16,
                                             image: '/curso-contravigilancia.jpg'
                                         }}
                                         label={t('counterSurveillance.buyButton')}

@@ -1,3 +1,4 @@
+import { enrollOrderCourses } from '@/lib/order-enrollments';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
@@ -146,46 +147,6 @@ export async function POST(req: Request) {
             userId = user.id;
         }
 
-        // Si el mismo usuario ya tiene una orden pendiente para exactamente el
-        // mismo carrito, muy reciente y sin ningún intento de pago todavía, se
-        // reutiliza en vez de crear otra: evita que cada reintento (tarjeta
-        // rechazada, se cerró la pestaña, etc.) deje una fila "pendiente" más.
-        // Se omite por completo si hay cupón de por medio, para no complicar
-        // su lógica de usos — ese caso simplemente crea una orden nueva.
-        if (userId && !couponCode) {
-            const dosHorasAtras = new Date(Date.now() - 2 * 60 * 60 * 1000);
-            const candidatas = await prisma.order.findMany({
-                where: {
-                    userId,
-                    status: 'pending',
-                    couponId: null,
-                    payment: { is: null },
-                    createdAt: { gte: dosHorasAtras },
-                },
-                include: { items: true },
-                orderBy: { createdAt: 'desc' },
-            });
-
-            const idsCarrito = items.map((i: any) => i.courseId).slice().sort();
-            const reutilizable = candidatas.find((o) => {
-                const idsOrden = o.items.map((it) => it.courseId).sort();
-                return (
-                    idsOrden.length === idsCarrito.length &&
-                    idsOrden.every((id, i) => id === idsCarrito[i])
-                );
-            });
-
-            if (reutilizable) {
-                return NextResponse.json({
-                    orderId: reutilizable.id,
-                    orderNumber: reutilizable.orderNumber,
-                    freeOrder: false,
-                    total: reutilizable.total,
-                    currency: reutilizable.currency,
-                });
-            }
-        }
-
         // Calculate total and validate items
         let total = 0;
         const orderItemsData = [];
@@ -196,7 +157,7 @@ export async function POST(req: Request) {
                 where: { id: item.courseId },
             });
 
-            if (!course) {
+            if (!course || !course.published) {
                 return NextResponse.json({ error: `Course not found: ${item.courseId}` }, { status: 400 });
             }
 
@@ -299,8 +260,49 @@ export async function POST(req: Request) {
         const isUSDOrder = orderItemsData.every(item => USD_COURSE_IDS.includes(item.courseId));
         const finalTotal = isUSDOrder
             ? (total - discount)            // USD: sin IVA mexicano
-            : (total - discount) * 1.16;    // MXN: con 16% IVA
+            : Math.round((total - discount) * 1.16 * 100) / 100;    // MXN: con 16% IVA
         const orderCurrency = isUSDOrder ? 'USD' : 'MXN';
+
+        // Si el mismo usuario ya tiene una orden pendiente para exactamente el
+        // mismo carrito, muy reciente y sin ningún intento de pago todavía, se
+        // reutiliza en vez de crear otra: evita que cada reintento (tarjeta
+        // rechazada, se cerró la pestaña, etc.) deje una fila "pendiente" más.
+        // Se omite por completo si hay cupón de por medio, para no complicar
+        // su lógica de usos — ese caso simplemente crea una orden nueva.
+        if (userId && !couponCode) {
+            const dosHorasAtras = new Date(Date.now() - 2 * 60 * 60 * 1000);
+            const candidatas = await prisma.order.findMany({
+                where: {
+                    userId,
+                    status: 'pending',
+                    couponId: null,
+                    payment: { is: null },
+                    createdAt: { gte: dosHorasAtras },
+                },
+                include: { items: true },
+                orderBy: { createdAt: 'desc' },
+            });
+
+            const idsCarrito = items.map((i: any) => i.courseId).slice().sort();
+            const reutilizable = candidatas.find((o) => {
+                const idsOrden = o.items.map((it) => it.courseId).sort();
+                return (
+                    o.total === finalTotal && o.currency === orderCurrency &&
+                    idsOrden.length === idsCarrito.length &&
+                    idsOrden.every((id, i) => id === idsCarrito[i])
+                );
+            });
+
+            if (reutilizable) {
+                return NextResponse.json({
+                    orderId: reutilizable.id,
+                    orderNumber: reutilizable.orderNumber,
+                    freeOrder: false,
+                    total: reutilizable.total,
+                    currency: reutilizable.currency,
+                });
+            }
+        }
 
         // Create Order
         const isFreeOrder = finalTotal <= 0;
@@ -312,7 +314,7 @@ export async function POST(req: Request) {
                 orderNumber,
                 total: finalTotal,
                 currency: orderCurrency,
-                status: isFreeOrder ? 'completed' : 'pending',
+                status: 'pending',
                 paymentMethod: isFreeOrder ? 'free' : 'stripe',
                 billingName: `${billingDetails.firstName} ${billingDetails.lastName}`,
                 billingEmail: billingDetails.email,
@@ -328,26 +330,8 @@ export async function POST(req: Request) {
 
         // If order is free, enroll user immediately
         if (isFreeOrder) {
-            for (const item of order.items) {
-                const existingEnrollment = await prisma.enrollment.findUnique({
-                    where: {
-                        userId_courseId: {
-                            userId: order.userId,
-                            courseId: item.courseId,
-                        },
-                    },
-                });
-
-                if (!existingEnrollment) {
-                    await prisma.enrollment.create({
-                        data: {
-                            userId: order.userId,
-                            courseId: item.courseId,
-                            progress: 0,
-                        },
-                    });
-                }
-            }
+            await enrollOrderCourses(order);
+            await prisma.order.update({ where: { id: order.id }, data: { status: 'completed' } });
 
             // Correo: si la orden incluye el Seminario, enviamos el correo de bienvenida
             // del bundle (con cursos bono + WhatsApp) en lugar del genérico, y damos acceso

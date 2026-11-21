@@ -8,6 +8,7 @@ import { cookies } from 'next/headers';
 import { getLocale } from '@/lib/get-locale';
 import { translations } from '@/lib/translations';
 import { COSTA_RICA_COURSE_ID } from '@/lib/course-constants';
+import { ONLINE_BUNDLE_ID, ONLINE_BUNDLE_LANDING_PATH, NOVEMBER_INDIVIDUAL_TOTALS } from '@/lib/course-bundles';
 
 // Usa <a> para archivos estáticos (.html en /public) y <Link> para rutas de Next.
 // Con `disabled` no enlaza: las ediciones terminadas tienen su landing retirada,
@@ -16,7 +17,7 @@ function CourseLink({ href, className, children, disabled }: { href: string; cla
     if (disabled) {
         return <div className={className}>{children}</div>;
     }
-    if (href.endsWith('.html')) {
+    if (href.endsWith('.html') || href === ONLINE_BUNDLE_LANDING_PATH) {
         return <a href={href} className={className}>{children}</a>;
     }
     return <Link href={href} className={className}>{children}</Link>;
@@ -77,8 +78,10 @@ export default async function CursosOnlinePage() {
                         const isLeftCol = index % 2 === 0;
                         const isFirstRow = index < 2;
                         const currency = course.id === COSTA_RICA_COURSE_ID ? 'USD' : 'MXN';
+                        const showTaxIncluded = course.id === ONLINE_BUNDLE_ID || course.id in NOVEMBER_INDIVIDUAL_TOTALS;
 
                         const getCourseLink = (title: string, id: string) => {
+                            if (id === ONLINE_BUNDLE_ID) return ONLINE_BUNDLE_LANDING_PATH;
                             const lowerTitle = title.toLowerCase();
                             if (lowerTitle.includes('curso de contravigilancia en protección ejecutiva') || lowerTitle.includes('curso de contravigilancia en proteccion ejecutiva')) return '/contravigilancias-pres';
                             if (lowerTitle.includes('team leader')) return '/educacion/team-leader';
@@ -153,12 +156,16 @@ export default async function CursosOnlinePage() {
                                 <div className="mt-auto flex items-end justify-between gap-4">
                                     <div>
                                         <span className={`text-2xl font-bold ${course.soldOut ? 'text-gray-400 line-through' : 'text-[#16171a]'}`}>
-                                            ${course.price.toFixed(2)}
+                                            ${(showTaxIncluded ? course.price * 1.16 : course.price).toFixed(2)}
                                         </span>
-                                        <span className="ml-1 text-xs text-gray-500">{currency}</span>
+                                        <span className="ml-1 text-xs text-gray-500">{currency}{showTaxIncluded ? " · IVA incluido" : ""}</span>
                                     </div>
                                     {course.soldOut ? (
                                         <CourseWaitlistButton courseTitle={course.title} locale={locale as 'es' | 'en'} />
+                                    ) : course.id === ONLINE_BUNDLE_ID ? (
+                                        <a href={ONLINE_BUNDLE_LANDING_PATH} className="bg-[#B70126] px-6 py-3 font-mono text-[11px] uppercase tracking-[0.12em] text-white hover:bg-[#8f011e]">
+                                            {locale === 'es' ? 'Ver promoción' : 'View offer'}
+                                        </a>
                                     ) : (
                                         <AddToCartButton
                                             course={{
