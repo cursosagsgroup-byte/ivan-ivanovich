@@ -45,7 +45,7 @@ export default function ContravigilanciasPres() {
     };
 
     useEffect(() => {
-        const target = new Date('2026-05-05T09:00:00-06:00').getTime();
+        const target = new Date('2026-12-16T09:00:00-06:00').getTime();
         const tick = () => {
             const diff = Math.max(0, target - Date.now());
             const d = Math.floor(diff / 86400000);
@@ -105,7 +105,7 @@ export default function ContravigilanciasPres() {
 
   {/*  ── ANNOUNCE BAR ──  */}
   <div className="announce-bar">
-    Ciudad de México<span>·</span>5 y 6 de Mayo<span>·</span>Solo 12 lugares disponibles
+    Ciudad de México<span>·</span>16 y 17 de Diciembre<span>·</span>Solo 12 lugares disponibles
   </div>
 
   {/*  ── NAV ──  */}
@@ -139,7 +139,7 @@ export default function ContravigilanciasPres() {
       <div className="hero-info-row">
         <div className="info-item">
           <span className="info-label">Fecha</span>
-          <span className="info-value">5 y 6 de Mayo</span>
+          <span className="info-value">16 y 17 de Diciembre</span>
         </div>
         <div className="info-item">
           <span className="info-label">Ciudad</span>
@@ -589,7 +589,7 @@ export default function ContravigilanciasPres() {
         </div>
         <div className="cta-d">
           <div className="cta-d-lbl">Fecha</div>
-          <div className="cta-d-val">5 y 6 de Mayo 2026</div>
+          <div className="cta-d-val">16 y 17 de Diciembre 2026</div>
         </div>
         <div className="cta-d">
           <div className="cta-d-lbl">Modalidad</div>
@@ -616,7 +616,7 @@ export default function ContravigilanciasPres() {
   {/*  ── STICKY CTA BAR ──  */}
   <div className={`sticky-cta ${isStickyVisible ? "visible" : ""}`} id="stickyCta">
     <div className="sticky-info">
-      <span className="sticky-dates">5 – 6 Mayo · CDMX</span>
+      <span className="sticky-dates">16 – 17 Dic · CDMX</span>
       <span className="sticky-price">$14,800 MXN</span>
       <span className="sticky-cupos">⚡ Solo 4 lugares</span>
     </div>
