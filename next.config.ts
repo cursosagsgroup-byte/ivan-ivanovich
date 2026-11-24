@@ -13,12 +13,11 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'], // Modern formats
     qualities: [75, 90], // 90 para la foto del hero del inicio
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**', // Allow external images (Supabase, etc)
-      },
-    ],
+    // Sin remotePatterns: no se usa ninguna imagen remota (todo vive en
+    // /public), y dejar '**' abierto permite que cualquiera use el
+    // optimizador de imágenes de Next como proxy para redimensionar
+    // fotos externas una y otra vez — cada combinación de tamaño/calidad
+    // es una operación de CPU nueva y facturable.
   },
   async redirects() {
     return [
